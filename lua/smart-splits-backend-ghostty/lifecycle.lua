@@ -3,6 +3,7 @@
 local M = {}
 local config = require('smart-splits-backend-ghostty.config')
 local ghostty = require('smart-splits-backend-ghostty.ghostty')
+local rex = require('smart-splits-backend-ghostty.rex')
 local transport = require('smart-splits-backend-ghostty.transport')
 local claimed = false
 local claim_pending = false
@@ -91,6 +92,9 @@ local function attach_and_claim()
 end
 
 function M.activate()
+  if rex.in_terminal() then
+    return config.options.enable and rex.detect()
+  end
   if not ghostty.detect() then
     return false
   end

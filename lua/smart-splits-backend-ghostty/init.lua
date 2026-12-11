@@ -6,6 +6,7 @@ local health = require('smart-splits-backend-ghostty.health')
 local lifecycle = require('smart-splits-backend-ghostty.lifecycle')
 local move = require('smart-splits-backend-ghostty.move')
 local resize = require('smart-splits-backend-ghostty.resize')
+local rex = require('smart-splits-backend-ghostty.rex')
 
 ---@type SmartSplitsBackend
 local M = {
@@ -17,7 +18,7 @@ local M = {
     lifecycle.configure(opts)
   end,
   detect = function()
-    return config.options.enable and ghostty.detect()
+    return config.options.enable and (rex.detect() or ghostty.detect())
   end,
   move = move.move,
   resize = resize.resize,

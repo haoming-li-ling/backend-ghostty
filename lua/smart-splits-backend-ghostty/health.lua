@@ -1,17 +1,22 @@
 local config = require('smart-splits-backend-ghostty.config')
+local rex = require('smart-splits-backend-ghostty.rex')
 local transport = require('smart-splits-backend-ghostty.transport')
 
 local M = {}
 
-function M.report()
-  if not config.options.enable then
-    vim.health.warn('Backend is disabled by configuration')
-  end
-  if vim.fn.has('nvim-0.11') == 1 then
-    vim.health.ok('Neovim >= 0.11')
+local function report_rex()
+  vim.health.ok('Running in Rex (REX_BLOCK is set)')
+  if vim.fn.executable('rex') == 1 then
+    vim.health.ok('rex is available on PATH')
   else
-    vim.health.error('Neovim >= 0.11 is required')
+    vim.health.error('rex is unavailable on PATH')
   end
+  if vim.env.TMUX or vim.env.ZELLIJ then
+    vim.health.warn('Nested terminal multiplexers are not supported')
+  end
+end
+
+local function report_ghostty()
   if vim.fn.has('macunix') == 1 then
     vim.health.ok('macOS')
   else
@@ -38,6 +43,22 @@ function M.report()
   end
   if vim.env.SSH_CONNECTION or vim.env.TMUX or vim.env.ZELLIJ then
     vim.health.warn('SSH and nested terminal multiplexers are not supported')
+  end
+end
+
+function M.report()
+  if not config.options.enable then
+    vim.health.warn('Backend is disabled by configuration')
+  end
+  if vim.fn.has('nvim-0.11') == 1 then
+    vim.health.ok('Neovim >= 0.11')
+  else
+    vim.health.error('Neovim >= 0.11 is required')
+  end
+  if rex.in_terminal() then
+    report_rex()
+  else
+    report_ghostty()
   end
   if pcall(require, 'smart-splits') then
     vim.health.ok('smart-splits.nvim is available')

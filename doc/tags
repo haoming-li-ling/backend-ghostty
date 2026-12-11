@@ -18,6 +18,7 @@ backend-ghostty-options-merging-and-reset	backend-ghostty.txt	/*backend-ghostty-
 backend-ghostty-options-transport	backend-ghostty.txt	/*backend-ghostty-options-transport*
 backend-ghostty-persistent-transport	backend-ghostty.txt	/*backend-ghostty-persistent-transport*
 backend-ghostty-requirements	backend-ghostty.txt	/*backend-ghostty-requirements*
+backend-ghostty-rex	backend-ghostty.txt	/*backend-ghostty-rex*
 backend-ghostty-smart-splits-v2	backend-ghostty.txt	/*backend-ghostty-smart-splits-v2*
 backend-ghostty-table-of-contents	backend-ghostty.txt	/*backend-ghostty-table-of-contents*
 backend-ghostty-zoom-and-fullscreen	backend-ghostty.txt	/*backend-ghostty-zoom-and-fullscreen*

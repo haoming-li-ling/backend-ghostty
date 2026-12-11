@@ -1,4 +1,4 @@
-*backend-ghostty.txt*       *backend-ghostty*  Neovim-first Ghostty navigation
+*backend-ghostty.txt* *backend-ghostty*  Neovim-first Ghostty and Rex navigation
 
 ==============================================================================
 Table of Contents                          *backend-ghostty-table-of-contents*
@@ -20,35 +20,35 @@ Table of Contents                          *backend-ghostty-table-of-contents*
 8. Edge behavior                               |backend-ghostty-edge-behavior|
 9. Zoom and fullscreen                   |backend-ghostty-zoom-and-fullscreen|
 10. cmux                                                |backend-ghostty-cmux|
-11. Persistent transport                |backend-ghostty-persistent-transport|
-12. smart-splits v2                          |backend-ghostty-smart-splits-v2|
-13. API                                                  |backend-ghostty-api|
-14. Limitations                                  |backend-ghostty-limitations|
+11. Rex                                                  |backend-ghostty-rex|
+12. Persistent transport                |backend-ghostty-persistent-transport|
+13. smart-splits v2                          |backend-ghostty-smart-splits-v2|
+14. API                                                  |backend-ghostty-api|
+15. Limitations                                  |backend-ghostty-limitations|
 
 ==============================================================================
 1. How it works                                 *backend-ghostty-how-it-works*
 
-smart-splits handles Neovim windows first; at an editor edge, the matching
-Ghostty binding handles the pane. Ghostty’s `performable` bindings give
-Neovim first chance at each key. This plugin uses Ghostty’s AppleScript API
-when smart-splits reaches an editor edge, and keeps a temporary key table
-active while Neovim is running.
+smart-splits handles Neovim windows first and delegates at the editor edge. In
+Ghostty and cmux, the backend uses AppleScript and claims a temporary key table
+while Neovim is running. In Rex, the backend uses the `rex` CLI to act on the
+pane identified by `REX_BLOCK`.
 
 
 ==============================================================================
 2. Requirements                                 *backend-ghostty-requirements*
 
-- Neovim 0.11+, smart-splits.nvim, and Ghostty 1.3+ or cmux <https://cmux.com> on
-    macOS.
-- Ghostty AppleScript enabled (the default) and macOS Automation permission.
-- Neovim running locally, inside a Ghostty or cmux pane.
+- Neovim 0.11+ and smart-splits.nvim.
+- Ghostty 1.3+ or cmux <https://cmux.com>: run Neovim locally in a terminal pane on macOS with AppleScript enabled and macOS Automation permission.
+- Rex <https://www.superlogical.com/rex>: run Neovim in a Rex terminal pane with the `rex` CLI on `PATH`. Use Rex 1.0.1 or newer for non-wrapping pane focus.
 
 
 ==============================================================================
 3. Install                                           *backend-ghostty-install*
 
-Install the plugin, then add the |backend-ghostty-neovim-mappings| and
-|backend-ghostty-ghostty-configuration|. All three are required.
+Install the plugin, add the |backend-ghostty-neovim-mappings|, and configure
+the keys for your terminal: Ghostty or cmux
+|backend-ghostty-ghostty-configuration|, or |backend-ghostty-rex|.
 
 
 LAZY.NVIM                                  *backend-ghostty-install-lazy.nvim*
@@ -68,7 +68,7 @@ LAZY.NVIM                                  *backend-ghostty-install-lazy.nvim*
       },
       dependencies = {
         {
-          'smart-splits-nvim/backend-ghostty',
+          'haoming-li-ling/backend-ghostty',
           opts = {}, -- See Configuration below.
         },
       },
@@ -86,7 +86,7 @@ With `vim.pack` (Neovim 0.12+):
         src = 'https://github.com/smart-splits-nvim/smart-splits.nvim',
         version = vim.version.range('3'),
       },
-      'https://github.com/smart-splits-nvim/backend-ghostty',
+      'https://github.com/haoming-li-ling/backend-ghostty',
     })
 
     require('smart-splits-backend-ghostty').setup({}) -- Optional.
@@ -100,8 +100,8 @@ With `vim.pack` (Neovim 0.12+):
     })
 <
 
-smart-splits activates the selected backend during its own setup, so start
-Neovim with its Ghostty pane focused.
+smart-splits activates the selected backend during its own setup. In Ghostty or
+cmux, start Neovim with its pane focused.
 
 
 CONFIGURATION                          *backend-ghostty-install-configuration*
@@ -134,7 +134,7 @@ lazy.nvim does this for you, since it sets up dependencies first. With
 
 Neither plugin creates mappings automatically. Add these after your plugin
 setup (after `require('lazy').setup(...)` when using lazy.nvim). They work with
-both v3 and v2 and match the Ghostty configuration below.
+both v3 and v2 and match the terminal configurations below.
 
 >lua
     local splits = require('smart-splits')
@@ -195,7 +195,7 @@ The keys in Neovim and Ghostty must match.
 ==============================================================================
 6. Check the setup                           *backend-ghostty-check-the-setup*
 
-Start Neovim in a Ghostty pane and run:
+Start Neovim in your terminal pane and run:
 
 >vim
     :checkhealth smart-splits
@@ -203,10 +203,10 @@ Start Neovim in a Ghostty pane and run:
 
 smart-splits includes this backend’s report. `:checkhealth
 smart-splits-backend-ghostty` runs the same report on its own, and also works
-with v2. It reports local prerequisites, the selected transport, and whether
-the persistent process is running, without starting it.
+with v2. It reports the terminal and local prerequisites. In Ghostty and cmux,
+it also reports the transport without starting it.
 
-Then open a second Ghostty pane beside it and press `<C-h>` and `<C-l>` from
+Then open a second terminal pane beside it and press `<C-h>` and `<C-l>` from
 the edges of your Neovim layout. Focus should cross into the neighboring pane
 and back.
 
@@ -265,7 +265,7 @@ Set `move.at_edge` in smart-splits, not in the backend options:
     })
 <
 
-Movement first tries a Neovim window, then a neighboring Ghostty pane. If
+Movement first tries a Neovim window, then a neighboring terminal pane. If
 neither exists in the requested direction:
 
   -----------------------------------------------------------------------
@@ -275,19 +275,19 @@ neither exists in the requested direction:
 
   'wrap'                              Wrap to the opposite edge of the
                                       Neovim layout within the current
-                                      Ghostty pane. With one Neovim
-                                      window, stay there. Ghostty panes
+                                      terminal pane. With one Neovim
+                                      window, stay there. Terminal panes
                                       are not wrapped.
 
-  'split'                             Create and focus a Ghostty pane in
-                                      that direction. If Ghostty cannot
-                                      create it, smart-splits falls back
-                                      to creating a Neovim split.
+  'split'                             Create and focus a terminal pane in
+                                      that direction. If the terminal
+                                      cannot create it, smart-splits
+                                      falls back to creating a Neovim
+                                      split.
   -----------------------------------------------------------------------
-All three modes navigate to an existing Ghostty neighbor. In particular,
-`'stop'` does not prevent crossing the Neovim/Ghostty boundary. A custom
-`move.at_edge` function is handled by smart-splits after the backend cannot
-move.
+All three modes navigate to an existing terminal neighbor. `'stop'` does not
+prevent crossing the Neovim boundary. A custom `move.at_edge` function is
+handled by smart-splits after the backend cannot move.
 
 
 ==============================================================================
@@ -321,7 +321,48 @@ actually left the Neovim pane. That costs one extra pane lookup per move; cmux
 
 
 ==============================================================================
-11. Persistent transport                *backend-ghostty-persistent-transport*
+11. Rex                                                  *backend-ghostty-rex*
+
+Use the same Neovim setup and mappings. The backend selects Rex when
+`REX_BLOCK` is set. Rex does not need AppleScript, Automation permission, a
+Ghostty key table, or a persistent process. The `key_table` and `transport`
+options apply only to Ghostty and cmux.
+
+Add the following to Rex’s `init.lua` and run `rex config reload`. These
+bindings let Neovim handle the keys when it is the foreground process;
+elsewhere, Rex handles them. Remove any conflicting shortcuts set in the Rex
+app. On macOS, configure Rex to send Alt for the Option key you use for
+`<M-...>` mappings.
+
+>lua
+    local function bind(key, action, args)
+      rex.bind(key, function(ctx)
+        local pane = ctx.block_id and rex.block(ctx.block_id)
+        local process = pane and pane:process{}
+        local name = process and process.foreground and process.foreground.name
+        if name == 'nvim' or name == 'nvim.exe' then
+          return false
+        end
+        rex.client.queue(action, args)
+        return true
+      end)
+    end
+
+    for key, direction in pairs({ h = 'left', j = 'down', k = 'up', l = 'right' }) do
+      bind('ctrl+' .. key, 'pane.focus', { direction = direction, wrap = false })
+      bind('alt+' .. key, 'pane.resize', { direction = direction, amount = 5 })
+    end
+<
+
+At a Rex layout edge, `move.at_edge = 'wrap'` wraps within Neovim only, and
+`'split'` opens a shell pane in Neovim’s current working directory. Resize
+uses Neovim’s cell count to move the Rex divider and leaves zoomed panes
+unchanged. Running Neovim inside tmux or Zellij nested in Rex is not supported
+by this backend.
+
+
+==============================================================================
+12. Persistent transport                *backend-ghostty-persistent-transport*
 
 The default, `transport = 'persistent'`, keeps `scripts/ghostty.js` running in
 one `osascript` process per Neovim instance, instead of starting a new process
@@ -345,7 +386,7 @@ the Nix development shell to benchmark locally.
 
 
 ==============================================================================
-12. smart-splits v2                          *backend-ghostty-smart-splits-v2*
+13. smart-splits v2                          *backend-ghostty-smart-splits-v2*
 
 smart-splits v2 has no backend protocol. Instead,
 `require('smart-splits-backend-ghostty.v2').setup()` registers the adapter v2
@@ -361,7 +402,7 @@ With lazy.nvim:
       'smart-splits-nvim/smart-splits.nvim',
       tag = 'v2.1.1-final',
       lazy = false,
-      dependencies = { 'smart-splits-nvim/backend-ghostty' },
+      dependencies = { 'haoming-li-ling/backend-ghostty' },
       config = function()
         require('smart-splits').setup({}) -- Your existing options.
         require('smart-splits-backend-ghostty.v2').setup()
@@ -377,7 +418,7 @@ With `vim.pack` (Neovim 0.12+):
         src = 'https://github.com/smart-splits-nvim/smart-splits.nvim',
         version = 'v2.1.1-final',
       },
-      'https://github.com/smart-splits-nvim/backend-ghostty',
+      'https://github.com/haoming-li-ling/backend-ghostty',
     })
 
     require('smart-splits').setup({}) -- Your existing options.
@@ -386,14 +427,14 @@ With `vim.pack` (Neovim 0.12+):
 
 The v2 setup takes the same |backend-ghostty-options| as the v3 backend. It
 preserves existing smart-splits options and adds `multiplexer_integration =
-'ghostty'` and `at_edge = 'stop'`. Call it once at startup with the Neovim pane
-focused. It returns `false` when the session is unsupported or the backend is
-disabled; terminal attachment and key-table activation continue asynchronously
-after it returns.
+'ghostty'` (also used for Rex) and `at_edge = 'stop'`. Call it once at startup
+with the Neovim pane focused. It returns `false` when the session is
+unsupported or the backend is disabled. Ghostty attachment and key-table
+activation continue asynchronously after it returns.
 
 
 ==============================================================================
-13. API                                                  *backend-ghostty-api*
+14. API                                                  *backend-ghostty-api*
 
 >lua
     local backend = require('smart-splits-backend-ghostty')
@@ -420,10 +461,10 @@ See |backend-ghostty-check-the-setup| for `:checkhealth`.
 
 
 ==============================================================================
-14. Limitations                                  *backend-ghostty-limitations*
+15. Limitations                                  *backend-ghostty-limitations*
 
-- macOS only. Action AppleScript calls are synchronous and time out after one
-    second.
+- Ghostty and cmux are macOS only. AppleScript actions are synchronous and time
+    out after one second.
 - The initial Ghostty terminal comes from the focused pane and the lookup is
     asynchronous. Later actions keep using that terminal instead of following focus
     changes. A failed lookup is retried when Neovim next regains focus, which is

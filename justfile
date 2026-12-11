@@ -6,7 +6,7 @@ SMART_SPLITS_V3_REV := "v3.0.0"
 # backend-ghostty.txt, so the leading tag gives `:help backend-ghostty` an exact
 # match on line 1; without it, Neovim picks the first partial match instead.
 # Keep the whole line within 78 columns.
-DOC_DESCRIPTION := "*backend-ghostty*  Neovim-first Ghostty navigation"
+DOC_DESCRIPTION := "*backend-ghostty*  Neovim-first Ghostty and Rex navigation"
 
 # Clone smart-splits v2 (no-op if already present)
 [private]
@@ -121,11 +121,11 @@ docs-check:
 
 # Check formatting
 fmt-check:
-    stylua --check lua tests
+    stylua --check lua tests scripts
 
 # Format code
 fmt:
-    stylua lua tests
+    stylua lua tests scripts
 
 # Run Selene
 lint:

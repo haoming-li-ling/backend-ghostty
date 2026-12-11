@@ -23,7 +23,7 @@ local OWN_MODULES = {
   'smart-splits-backend-ghostty.lifecycle',
   'smart-splits-backend-ghostty.transport',
 }
-local ENV_KEYS = { 'TERM_PROGRAM', 'SSH_CONNECTION', 'TMUX', 'ZELLIJ', 'CMUX_SURFACE_ID' }
+local ENV_KEYS = { 'TERM_PROGRAM', 'SSH_CONNECTION', 'TMUX', 'ZELLIJ', 'CMUX_SURFACE_ID', 'REX_BLOCK' }
 
 local function reset_plugin()
   for _, name in ipairs(OWN_MODULES) do

@@ -9,7 +9,7 @@ local M = {}
 M.claim_keys = lifecycle.claim_keys
 M.release_keys = lifecycle.release_keys
 
----Attach Ghostty and apply required smart-splits settings. False means unavailable.
+---Select and activate the backend. False means unavailable.
 ---@param opts? GhosttyBackend.PartialConfig
 ---@return boolean
 function M.setup(opts)

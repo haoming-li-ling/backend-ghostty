@@ -9,6 +9,7 @@
 -- Only the startup terminal lookup in `attach` is asynchronous.
 local M = {}
 local config = require('smart-splits-backend-ghostty.config')
+local rex = require('smart-splits-backend-ghostty.rex')
 local transport = require('smart-splits-backend-ghostty.transport')
 local script_dir = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h:h') .. '/scripts/'
 local terminal_id
@@ -16,7 +17,8 @@ local attaching = false
 local attach_callbacks = {}
 
 function M.detect()
-  return vim.env.TERM_PROGRAM == 'ghostty'
+  return not rex.in_terminal()
+    and vim.env.TERM_PROGRAM == 'ghostty'
     and vim.fn.has('macunix') == 1
     and vim.fn.executable('osascript') == 1
     and not vim.env.SSH_CONNECTION
