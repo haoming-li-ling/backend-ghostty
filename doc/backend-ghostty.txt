@@ -134,7 +134,7 @@ lazy.nvim does this for you, since it sets up dependencies first. With
 
 Neither plugin creates mappings automatically. Add these after your plugin
 setup (after `require('lazy').setup(...)` when using lazy.nvim). They work with
-both v3 and v2 and match the terminal configurations below.
+both v3 and v2.
 
 >lua
     local splits = require('smart-splits')
@@ -328,35 +328,38 @@ Use the same Neovim setup and mappings. The backend selects Rex when
 Ghostty key table, or a persistent process. The `key_table` and `transport`
 options apply only to Ghostty and cmux.
 
-Add the following to Rex’s `init.lua` and run `rex config reload`. These
-bindings let Neovim handle the keys when it is the foreground process;
-elsewhere, Rex handles them. Remove any conflicting shortcuts set in the Rex
-app. On macOS, configure Rex to send Alt for the Option key you use for
-`<M-...>` mappings.
+Add the following navigation bindings to Rex’s `init.lua` and run `rex config
+reload`. They pass the original key through when Neovim is in the foreground
+and move pane focus directly in Rex otherwise. Remove any conflicting shortcuts
+set in the Rex app.
 
 >lua
-    local function bind(key, action, args)
-      rex.bind(key, function(ctx)
-        local pane = ctx.block_id and rex.block(ctx.block_id)
-        local process = pane and pane:process{}
+    local function smart_split(ctx, direction)
+      if ctx.block_id then
+        local process = rex.block.call('com.superlogical.terminal', 'process', {})
         local name = process and process.foreground and process.foreground.name
         if name == 'nvim' or name == 'nvim.exe' then
-          return false
+          return false -- Pass the original key through to Neovim.
         end
-        rex.client.queue(action, args)
-        return true
-      end)
+      end
+
+      rex.session.focus_direction({ direction = direction })
+      return true
     end
 
     for key, direction in pairs({ h = 'left', j = 'down', k = 'up', l = 'right' }) do
-      bind('ctrl+' .. key, 'pane.focus', { direction = direction, wrap = false })
-      bind('alt+' .. key, 'pane.resize', { direction = direction, amount = 5 })
+      rex.bind('ctrl+' .. key, function(ctx)
+        return smart_split(ctx, direction)
+      end)
     end
 <
 
 At a Rex layout edge, `move.at_edge = 'wrap'` wraps within Neovim only, and
-`'split'` opens a shell pane in Neovim’s current working directory. Resize
-uses Neovim’s cell count to move the Rex divider and leaves zoomed panes
+`'split'` opens a shell pane in Neovim’s current working directory. For
+resizing from Neovim, use the `<M-...>` mappings above and leave those keys
+unbound in Rex so they reach the editor. On macOS, set the Option key you use
+for those mappings to send Alt in Rex’s keyboard settings. Resize uses
+Neovim’s cell count to move the Rex divider and leaves zoomed panes
 unchanged. Running Neovim inside tmux or Zellij nested in Rex is not supported
 by this backend.
 
